@@ -1617,11 +1617,10 @@
         zoomControl: false,
         attributionControl: true
       }).setView(ROUTE_COORDS[0], 15);
-      // Carto Voyager tiles. OSM's public tile servers 403 local file:// and many prototype deploys.
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      // Esri World Street Map. No API key. OSM public tiles 403 local files; CARTO Voyager now watermarks without a key.
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
         maxZoom: 19,
-        subdomains: "abcd",
-        attribution: "&copy; OpenStreetMap &copy; CARTO"
+        attribution: "Tiles &copy; Esri"
       }).addTo(mapApi.map);
       mapApi.eventLayer = L.layerGroup().addTo(mapApi.map);
       mapApi.tipEl = document.getElementById("tip");
