@@ -534,6 +534,7 @@
     .map-pin.soc { background: var(--green); width: 11px; height: 11px; }
     .map-pin.assist { background: #6366f1; }
     .map-pin.speed { background: #0d9488; }
+    .map-pin.brake { background: #c2410c; }
     .map-legend {
       position: absolute;
       left: 12px;
@@ -735,6 +736,7 @@
     .seg-block.open.long { background: var(--danger); }
     .seg-block.active { background: var(--blue); }
     .seg-block.speed-on { background: #0d9488; }
+    .seg-block.brake-on { background: #c2410c; }
     .seg-block.soc-hi { background: #16a34a; }
     .seg-block.soc-mid { background: #eab308; }
     .seg-block.soc-lo { background: #f59e0b; }
@@ -954,7 +956,7 @@
   <main class="page">
     <div class="proto-note">
       <strong>Prototype · production Vehicle 360 shell + Phase 1 fleet signals.</strong>
-      Page chrome matches current FP Cloud (no tabs). Fleet signals live inside Location history: map-first day view, Route as the anchor, overlays, event list, timeline, and CSV export.
+      Page chrome matches current FP Cloud (no tabs). Fleet signals live inside Location history: map-first day view, Route as the anchor, overlays, event list, timeline, and CSV export. Range is held. Cargo doors are one open/closed signal. Battery active is omitted.
     </div>
 
     <section class="card">
@@ -1146,6 +1148,7 @@
               <label class="filter-opt"><input type="checkbox" data-group="battery" checked /> Battery / swaps</label>
               <label class="filter-opt"><input type="checkbox" data-group="assist" checked /> Assist</label>
               <label class="filter-opt"><input type="checkbox" data-group="speed" checked /> Speed</label>
+              <label class="filter-opt"><input type="checkbox" data-group="brake" checked /> Brake lamp</label>
               <div class="filter-actions">
                 <button type="button" id="filter-all">Select all</button>
                 <button type="button" id="filter-clear">Clear</button>
@@ -1194,6 +1197,7 @@
               <span><i style="background:#4f7ff0"></i>Battery / swap</span>
               <span><i style="background:#6366f1"></i>Assist</span>
               <span><i style="background:#0d9488"></i>Speed</span>
+              <span><i style="background:#c2410c"></i>Brake lamp</span>
               <span><i style="background:#dc2626"></i>Door &gt; 10 min</span>
             </div>
             <div class="map-note">Route is the anchor layer · pins sit on the route · zoom keeps route and events locked</div>
@@ -1207,6 +1211,7 @@
               <span><b style="background:#374151"></b>Locked / parked</span>
               <span><b style="background:#3b82f6"></b>Assist 1-5</span>
               <span><b style="background:#0d9488"></b>Moving (speed)</span>
+              <span><b style="background:#c2410c"></b>Brake lamp</span>
               <span><b style="background:#f59e0b"></b>Door open</span>
               <span><b style="background:#dc2626"></b>Open &gt; 10 min</span>
               <span><b style="background:#16a34a"></b>SOC</span>
@@ -1305,14 +1310,11 @@
     const LANES = [
       { id: "assist", label: "Assist level", group: "assist", kind: "assist" },
       { id: "speed", label: "Speed", group: "speed", kind: "speed" },
+      { id: "brake", label: "Brake lamp", group: "brake", kind: "brake" },
       { id: "socActive", label: "Active pack SOC", group: "soc", kind: "soc" },
-      { id: "doorL", label: "Cargo door left", group: "doors", kind: "door" },
-      { id: "doorRear", label: "Cargo door rear", group: "doors", kind: "door" },
-      { id: "doorR", label: "Cargo door right", group: "doors", kind: "door" },
+      { id: "cargoDoor", label: "Cargo door", group: "doors", kind: "door" },
       { id: "batDoor1", label: "Battery door pack 1", group: "battery", kind: "door" },
       { id: "batDoor2", label: "Battery door pack 2", group: "battery", kind: "door" },
-      { id: "bat1", label: "Battery 1 active", group: "battery", kind: "active" },
-      { id: "bat2", label: "Battery 2 active", group: "battery", kind: "active" },
       { id: "swap", label: "Inferred swap", group: "battery", kind: "swap" }
     ];
 
@@ -1343,66 +1345,64 @@
     };
 
     const CHANGES = [
-      { t: "2026-10-20T05:50", assist: 0, speed: 0, socActive: 88 },
-      { t: "2026-10-20T06:05", assist: 4, speed: 9, socActive: 86 },
-      { t: "2026-10-20T07:12", doorL: 1, speed: 0 },
-      { t: "2026-10-20T07:16", doorL: 0, speed: 11 },
-      { t: "2026-10-20T08:40", doorR: 1, speed: 0 },
-      { t: "2026-10-20T08:45", doorR: 0, speed: 10 },
-      { t: "2026-10-20T10:15", doorRear: 1, speed: 0 },
-      { t: "2026-10-20T10:18", doorRear: 0, speed: 8 },
-      { t: "2026-10-20T12:00", assist: 0, speed: 0, socActive: 54 },
-      { t: "2026-10-20T12:45", assist: 4, speed: 12 },
-      { t: "2026-10-20T14:20", doorL: 1, speed: 0 },
-      { t: "2026-10-20T14:24", doorL: 0, speed: 9 },
-      { t: "2026-10-20T16:50", assist: 0, speed: 0, socActive: 31 },
-      { t: "2026-10-20T17:10", assist: 6 },
+      { t: "2026-10-20T05:50", assist: 0, speed: 0, brake: 1, socActive: 88 },
+      { t: "2026-10-20T06:05", assist: 4, speed: 9, brake: 0, socActive: 86 },
+      { t: "2026-10-20T07:12", cargoDoor: 1, speed: 0, brake: 1 },
+      { t: "2026-10-20T07:16", cargoDoor: 0, speed: 11, brake: 0 },
+      { t: "2026-10-20T08:40", cargoDoor: 1, speed: 0, brake: 1 },
+      { t: "2026-10-20T08:45", cargoDoor: 0, speed: 10, brake: 0 },
+      { t: "2026-10-20T10:15", cargoDoor: 1, speed: 0, brake: 1 },
+      { t: "2026-10-20T10:18", cargoDoor: 0, speed: 8, brake: 0 },
+      { t: "2026-10-20T12:00", assist: 0, speed: 0, brake: 1, socActive: 54 },
+      { t: "2026-10-20T12:45", assist: 4, speed: 12, brake: 0 },
+      { t: "2026-10-20T14:20", cargoDoor: 1, speed: 0, brake: 1 },
+      { t: "2026-10-20T14:24", cargoDoor: 0, speed: 9, brake: 0 },
+      { t: "2026-10-20T16:50", assist: 0, speed: 0, brake: 1, socActive: 31 },
+      { t: "2026-10-20T17:10", assist: 6, brake: 0 },
 
-      { t: "2026-10-21T05:55", assist: 0, speed: 0, socActive: 91 },
-      { t: "2026-10-21T06:08", assist: 3, speed: 7, socActive: 89 },
-      { t: "2026-10-21T07:30", doorL: 1, speed: 0 },
-      { t: "2026-10-21T07:36", doorL: 0, speed: 10 },
-      { t: "2026-10-21T09:10", doorR: 1, speed: 0 },
-      { t: "2026-10-21T09:13", doorR: 0, speed: 8 },
-      { t: "2026-10-21T11:00", assist: 0, speed: 0, socActive: 62 },
-      { t: "2026-10-21T11:20", assist: 6 },
+      { t: "2026-10-21T05:55", assist: 0, speed: 0, brake: 1, socActive: 91 },
+      { t: "2026-10-21T06:08", assist: 3, speed: 7, brake: 0, socActive: 89 },
+      { t: "2026-10-21T07:30", cargoDoor: 1, speed: 0, brake: 1 },
+      { t: "2026-10-21T07:36", cargoDoor: 0, speed: 10, brake: 0 },
+      { t: "2026-10-21T09:10", cargoDoor: 1, speed: 0, brake: 1 },
+      { t: "2026-10-21T09:13", cargoDoor: 0, speed: 8, brake: 0 },
+      { t: "2026-10-21T11:00", assist: 0, speed: 0, brake: 1, socActive: 62 },
+      { t: "2026-10-21T11:20", assist: 6, brake: 0 },
 
-      // Oct 22 · MVP day: on/off + ~5 min SOC samples + doors + inferred swap
-      { t: "2026-10-22T05:45", assist: 0, speed: 0, socActive: 94, trigger: "on" },
-      { t: "2026-10-22T06:10", assist: 3, speed: 8, socActive: 92 },
+      // Oct 22 · MVP day: on/off + ~5 min SOC samples + one cargo door + brake lamp + inferred swap
+      { t: "2026-10-22T05:45", assist: 0, speed: 0, brake: 0, socActive: 94, trigger: "on" },
+      { t: "2026-10-22T06:10", assist: 3, speed: 8, brake: 0, socActive: 92 },
       { t: "2026-10-22T06:15", socActive: 90 },
       { t: "2026-10-22T06:20", socActive: 88 },
       { t: "2026-10-22T06:25", socActive: 86 },
-      { t: "2026-10-22T06:42", doorL: 1, speed: 0 },
-      { t: "2026-10-22T06:48", doorL: 0, speed: 11, socActive: 84 },
+      { t: "2026-10-22T06:42", cargoDoor: 1, speed: 0, brake: 1 },
+      { t: "2026-10-22T06:48", cargoDoor: 0, speed: 11, brake: 0, socActive: 84 },
       { t: "2026-10-22T07:00", socActive: 81 },
       { t: "2026-10-22T07:30", socActive: 74 },
       { t: "2026-10-22T08:00", socActive: 67 },
-      { t: "2026-10-22T08:15", doorR: 1, speed: 0 },
-      { t: "2026-10-22T08:21", doorR: 0, speed: 9, socActive: 64 },
+      { t: "2026-10-22T08:15", cargoDoor: 1, speed: 0, brake: 1 },
+      { t: "2026-10-22T08:21", cargoDoor: 0, speed: 9, brake: 0, socActive: 64 },
       { t: "2026-10-22T09:00", socActive: 55 },
       { t: "2026-10-22T10:00", socActive: 42 },
       { t: "2026-10-22T11:00", socActive: 28 },
-      { t: "2026-10-22T11:40", batDoor1: 1, speed: 0, socActive: 18 },
-      { t: "2026-10-22T11:41", bat1: 0, bat2: 1 },
+      { t: "2026-10-22T11:40", batDoor1: 1, speed: 0, brake: 1, socActive: 18 },
       { t: "2026-10-22T11:42", socActive: 91, swap: 1 },
-      { t: "2026-10-22T11:47", batDoor1: 0, speed: 7, swap: 0 },
+      { t: "2026-10-22T11:47", batDoor1: 0, speed: 7, brake: 0, swap: 0 },
       { t: "2026-10-22T12:00", socActive: 88 },
       { t: "2026-10-22T13:00", socActive: 76 },
       { t: "2026-10-22T14:00", socActive: 64 },
-      { t: "2026-10-22T14:30", doorL: 1, speed: 0, alert: true, socActive: 58 },
-      { t: "2026-10-22T14:48", doorL: 0, speed: 10, socActive: 56 },
-      { t: "2026-10-22T16:05", doorRear: 1, speed: 0 },
-      { t: "2026-10-22T16:09", doorRear: 0, speed: 8, socActive: 41 },
+      { t: "2026-10-22T14:30", cargoDoor: 1, speed: 0, brake: 1, alert: true, socActive: 58 },
+      { t: "2026-10-22T14:48", cargoDoor: 0, speed: 10, brake: 0, socActive: 56 },
+      { t: "2026-10-22T16:05", cargoDoor: 1, speed: 0, brake: 1 },
+      { t: "2026-10-22T16:09", cargoDoor: 0, speed: 8, brake: 0, socActive: 41 },
       { t: "2026-10-22T17:00", socActive: 30 },
-      { t: "2026-10-22T18:20", assist: 0, speed: 0, socActive: 22, trigger: "off" },
-      { t: "2026-10-22T18:45", assist: 6 }
+      { t: "2026-10-22T18:20", assist: 0, speed: 0, brake: 1, socActive: 22, trigger: "off" },
+      { t: "2026-10-22T18:45", assist: 6, brake: 0 }
     ];
 
     const INITIAL = {
-      assist: 6, speed: 0, socActive: 80, swap: 0,
-      doorL: 0, doorRear: 0, doorR: 0,
-      batDoor1: 0, batDoor2: 0, bat1: 1, bat2: 0
+      assist: 6, speed: 0, brake: 0, socActive: 80, swap: 0,
+      cargoDoor: 0, batDoor1: 0, batDoor2: 0
     };
     const DAY_MS = 86400000;
     const SIGNAL_GROUPS = [
@@ -1411,7 +1411,8 @@
       { id: "doors", label: "Doors" },
       { id: "battery", label: "Battery / swaps" },
       { id: "assist", label: "Assist" },
-      { id: "speed", label: "Speed" }
+      { id: "speed", label: "Speed" },
+      { id: "brake", label: "Brake lamp" }
     ];
 
     const state = {
@@ -1442,8 +1443,9 @@
       }
       if (id === "socActive") return value + "%";
       if (id === "swap") return value ? "Swap inferred" : "—";
-      if (id.startsWith("door") || id.startsWith("batDoor")) return value ? "Open" : "Closed";
-      return value ? "Active" : "Inactive";
+      if (id === "brake") return value ? "On" : "Off";
+      if (id === "cargoDoor" || id.startsWith("batDoor")) return value ? "Open" : "Closed";
+      return value ? "On" : "Off";
     }
     function noun(id) {
       return LANES.find((l) => l.id === id).label;
@@ -1451,12 +1453,12 @@
     function eventLine(e) {
       if (e.lane === "assist") return "Assist level · " + e.label;
       if (e.lane === "speed") return "Speed · " + e.label;
+      if (e.lane === "brake") return "Brake lamp on";
       if (e.lane === "socActive") {
         const trig = e.trigger === "on" ? " · vehicle on" : e.trigger === "off" ? " · vehicle off" : "";
         return "SOC · " + e.label + trig;
       }
       if (e.lane === "swap") return "Inferred battery swap · SOC jumped " + (e.fromSoc != null ? e.fromSoc + "% → " + e.toSoc + "%" : "up");
-      if (e.lane === "bat1" || e.lane === "bat2") return noun(e.lane).replace(" active", "") + " " + e.label.toLowerCase();
       return noun(e.lane) + (e.value ? " opened" : " closed");
     }
     function windowState(lane, segs) {
@@ -1475,6 +1477,11 @@
         if (!moving.length) return { label: "Stopped", cls: "" };
         const mins = Math.round(moving.reduce((n, s) => n + (s.end - s.start), 0) / 60000);
         return { label: "Moving " + mins + " min", cls: "active" };
+      }
+      if (lane.kind === "brake") {
+        const on = segs.filter((s) => s.value);
+        if (!on.length) return { label: "Off", cls: "" };
+        return { label: "On " + on.length + "x", cls: "open" };
       }
       if (lane.kind === "soc") {
         const last = segs[segs.length - 1];
@@ -1550,17 +1557,20 @@
             if (wasMoving === nowMoving) return;
           }
           if (k === "swap" && !c.swap) return;
+          if (k === "brake" && !c.brake) return;
           if (k === "socActive") {
             const prevSoc = prev.socActive;
             if (c.socActive === prevSoc && !c.trigger) return;
+          } else if (k !== "speed" && prev[k] === c[k]) {
+            return;
           }
           out.push({
             t: parseT(c.t),
             lane: k,
             value: c[k],
             label: labelFor(k, c[k]),
-            alert: !!c.alert || (k === "doorL" && c.t === "2026-10-22T14:30"),
-            trigger: c.trigger || null,
+            alert: k === "cargoDoor" && (!!c.alert || c.t === "2026-10-22T14:30"),
+            trigger: k === "socActive" ? (c.trigger || null) : null,
             fromSoc: k === "swap" ? prev.socActive : null,
             toSoc: k === "swap" ? c.socActive || buildStateAt(ms).socActive : null,
             group: lane.group,
@@ -1591,6 +1601,7 @@
     function blockClass(lane, seg) {
       if (lane.kind === "assist") return "assist-" + seg.value;
       if (lane.kind === "speed") return seg.value > 0 ? "speed-on" : "";
+      if (lane.kind === "brake") return seg.value ? "brake-on" : "";
       if (lane.kind === "soc") {
         if (seg.value >= 70) return "soc-hi";
         if (seg.value >= 40) return "soc-mid";
@@ -1740,6 +1751,7 @@
       if (e.group === "battery") return "battery";
       if (e.group === "assist") return "assist";
       if (e.group === "speed") return "speed";
+      if (e.group === "brake") return "brake";
       return "soc";
     }
 
@@ -1793,8 +1805,8 @@
         let note = "";
         if (e.alert) note = "Open 18 min. Check before the next stop.";
         else if (e.lane === "swap") note = "Inferred from SOC jump · serial not required for MVP";
-        else if (e.trigger === "on") note = "On trigger · SOC always sent";
-        else if (e.trigger === "off") note = "Off trigger · SOC always sent";
+        else if (e.lane === "socActive" && e.trigger === "on") note = "On trigger · SOC always sent";
+        else if (e.lane === "socActive" && e.trigger === "off") note = "Off trigger · SOC always sent";
         return `<tr class="${e.alert ? "alert" : ""}${state.selectedEvent === i ? " on" : ""}" data-i="${i}">
           <td class="pin-cell">${VEHICLE_PIN}</td>
           <td class="t">${fmtTime(e.t)}</td>
